@@ -225,7 +225,7 @@ const AppLayout: React.FC = () => {
             </nav>
             <div className="nav">
               <img
-                src="https://kcucdvvligporsynuojc.supabase.co/storage/v1/object/sign/images/logo.jpeg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV8zYTBjYzg1NC1jMWE5LTQ2MTktYTBiNy1iMTdmMGE2ZGE3MWIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9nby5qcGVnIiwiaWF0IjoxNzYxNTQ5NzkwLCJleHAiOjE3OTMwODU3OTB9.M88LPsG-ohG78jriZTdPelEdyHVsX_oj0lrW_Kd_ndM"
+                src="https://kcucdvvligporsynuojc.supabase.co/storage/v1/object/public/images/logo.jpeg"
                 alt="main-log"
                 className="main-log cursor-pointer"
                 tabIndex={0}
