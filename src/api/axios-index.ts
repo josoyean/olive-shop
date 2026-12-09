@@ -20,7 +20,7 @@ export const getFindId = async ({
   phoneNumber: string;
 }) => {
   const { data, error } = await supabase
-    .from("userInfo")
+    .from("member")
     .select("*")
     .eq("name", name)
     .eq("birthDy", birthDy)

@@ -2,13 +2,12 @@ import { useEffect, useState } from "react";
 import { Center } from "@/components/ui/Center";
 import { Container, InputWrapper } from "@/components/ui/FormElements";
 import { useForm, FieldErrors } from "react-hook-form";
-import { auth, db } from "../firebase";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { supabase } from "../supabase";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../redux/store";
 import { useCookies } from "react-cookie";
 import { add } from "../redux/reducers/userReducer";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { setUserInfo } from "../redux/reducers/userInfo";
 import { useNavigate } from "react-router-dom";
 import { handleCartItems, getUserInfo } from "../utils/common";
 import {
@@ -23,6 +22,13 @@ interface DataType {
   saveId: boolean;
   captcha: string;
 }
+
+const AUTH_EMAIL_DOMAIN = "testemail.com";
+
+const toAuthEmail = (id: string) => {
+  const trimmed = id.trim();
+  return trimmed.includes("@") ? trimmed : `${trimmed}@${AUTH_EMAIL_DOMAIN}`;
+};
 
 const DEMO_ACCOUNT = {
   id: "sykor1016",
@@ -41,20 +47,39 @@ const Login = () => {
 
   const handleSignin = async (email: string, data: DataType) => {
     try {
-      const userCredential = await signInWithEmailAndPassword(
-        auth,
+      const { data: authData, error } = await supabase.auth.signInWithPassword({
         email,
-        data.password
-      );
-      const token = userCredential.user.uid;
+        password: data.password,
+      });
 
-      await getUserInfo(token, dispatch);
+      if (error || !authData.user) {
+        console.error(error);
+        alert("일치한 회원정보가 없습니다.");
+        return;
+      }
+
+      const token = authData.user.id;
+      const loginId = data.id.trim().replace(/@.*$/, "");
+
+      const memberInfo = await getUserInfo(token, dispatch);
+      if (!memberInfo) {
+        dispatch(
+          setUserInfo({
+            userId: token,
+            id: loginId,
+            email: authData.user.email ?? email,
+            name:
+              (authData.user.user_metadata?.name as string | undefined) ??
+              loginId,
+          }),
+        );
+      }
       dispatch(
         add({
           token: token,
           saveId: data.saveId,
-          ...(data.saveId ? { userId: data.id } : {}),
-        })
+          ...(data.saveId ? { userId: loginId } : {}),
+        }),
       );
       setCookie("token", token, { maxAge: 1 * 24 * 60 * 60 });
       handleCartItems(token, dispatch, false);
@@ -66,18 +91,9 @@ const Login = () => {
   };
 
   const loginWithCredentials = async (
-    data: Pick<DataType, "id" | "password" | "saveId">
+    data: Pick<DataType, "id" | "password" | "saveId">,
   ) => {
-    const usersRef = collection(db, "users");
-    const idQuery = query(usersRef, where("id", "==", data.id));
-    const idSnapshot = await getDocs(idQuery);
-
-    if (idSnapshot.empty) {
-      alert("일치한 회원정보가 없습니다.");
-      return;
-    }
-
-    const email = idSnapshot.docs[0].data().email as string;
+    const email = toAuthEmail(data.id);
     await handleSignin(email, {
       ...data,
       captcha: "",
@@ -86,7 +102,7 @@ const Login = () => {
 
   const performLogin = async (
     data: Pick<DataType, "id" | "password" | "saveId" | "captcha">,
-    options?: { skipCaptcha?: boolean }
+    options?: { skipCaptcha?: boolean },
   ) => {
     if (!options?.skipCaptcha && !validateCaptcha(data.captcha)) {
       alert("자동입력 방지문자를 확인해주세요.");
@@ -102,7 +118,7 @@ const Login = () => {
       await performLogin(data);
     } catch (error) {
       console.error(error);
-      alert("로그인 요청에 실패했습니다. Firebase 설정을 확인해주세요.");
+      alert("로그인 요청에 실패했습니다. Supabase 설정을 확인해주세요.");
     }
   };
 
@@ -120,11 +136,11 @@ const Login = () => {
           saveId: false,
           captcha: "",
         },
-        { skipCaptcha: true }
+        { skipCaptcha: true },
       );
     } catch (error) {
       console.error(error);
-      alert("데모 로그인에 실패했습니다. Firebase 설정을 확인해주세요.");
+      alert("데모 로그인에 실패했습니다. Supabase 설정을 확인해주세요.");
     } finally {
       setIsDemoLoading(false);
     }

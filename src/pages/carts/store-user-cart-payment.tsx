@@ -4,10 +4,8 @@ import { cn } from "@/lib/cn";
 import { GreenButton, InfoText } from "@/components/ui/FormElements";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useForm, FieldErrors, Controller } from "react-hook-form";
-import { db } from "../../firebase";
 import { supabase } from "../../supabase";
 import type { RootState } from "../../redux/store";
-import { doc, updateDoc } from "firebase/firestore";
 import MenuItem from "@mui/material/MenuItem";
 import { useDispatch, useSelector } from "react-redux";
 import Radio from "@mui/material/Radio";
@@ -108,6 +106,12 @@ const StoreUserPayment: React.FC<PropsType> = ({ priceData }) => {
   const userToken = useSelector((state: RootState) => state?.user.token);
   const userInfoData = useSelector((state: RootState) => state?.userInfo);
   const [user, setUser] = useState<UserInfoType | null>(null);
+
+  useEffect(() => {
+    if (userToken) {
+      getUserInfo(userToken, dispatch);
+    }
+  }, [userToken, dispatch]);
   const [payment, setPayment] = useState<ReturnType<
     Awaited<ReturnType<typeof loadTossPayments>>["payment"]
   > | null>(null);
@@ -396,14 +400,17 @@ const StoreUserPayment: React.FC<PropsType> = ({ priceData }) => {
       .in("object_seq", selectObject);
 
     if (!paymentsData) {
-      await updateDoc(doc(db, "users", userToken), {
-        addressMain: data?.addressMain,
-        addressSub: data?.addressSub,
-        postNumber: data?.postNumber,
-        deliveryPhone: data?.phoneNumber,
-        deliveryName: data?.getName,
-        enterInfo: data?.enter,
-      });
+      await supabase
+        .from("member")
+        .update({
+          addressMain: data?.addressMain,
+          addressSub: data?.addressSub,
+          postNumber: data?.postNumber,
+          deliveryPhone: data?.phoneNumber,
+          deliveryName: data?.getName,
+          enterInfo: data?.enter,
+        })
+        .eq("userId", userToken);
       dispatch(deleteCart(selectObject.length));
       navigate("/store/mypage/user-cart?t_header_type=3", {
         state: {

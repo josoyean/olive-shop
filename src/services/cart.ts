@@ -1,6 +1,5 @@
 import type { CardImageType } from "@/components/card/card.type";
 import { supabase } from "@/supabase";
-import { getAuth } from "firebase/auth";
 import type { AppDispatch } from "@/redux/store";
 import { handleCartItems } from "@/utils/common";
 
@@ -57,19 +56,54 @@ async function checkSoldOut(objectSeq?: number): Promise<boolean> {
   return false;
 }
 
+const pendingCartKeys = new Set<string>();
+
+async function incrementExistingCartItem(
+  userId: string,
+  objectSeq: number,
+  addCount: number,
+  mode: "add" | "update" = "add",
+): Promise<boolean> {
+  const { data: existing } = await supabase
+    .from("carts")
+    .select("object_count")
+    .eq("userId", userId)
+    .eq("object_seq", objectSeq)
+    .maybeSingle();
+
+  const nextCount =
+    mode === "add" ? (existing?.object_count ?? 0) + addCount : addCount;
+
+  const { error } = await supabase
+    .from("carts")
+    .update({ object_count: nextCount })
+    .eq("userId", userId)
+    .eq("object_seq", objectSeq);
+
+  if (error) {
+    alert("장바구니 추가 실패했습니다. 다시 시도해주세요.");
+    console.error(error);
+    return false;
+  }
+  return true;
+}
+
 async function upsertCartItem(
   userId: string,
   objects: CartItem,
 ): Promise<boolean> {
+  const objectSeq = objects.object_seq;
+  if (!objectSeq) return false;
+
   const addCount =
     objects.addCount && objects.addCount > 0 ? objects.addCount : 1;
 
   // 장바구니에 이미 있는지 확인 (0건이면 null)
   const { data: cartInfo } = await supabase
     .from("carts")
-    .select("*")
+    .select("object_count")
     .eq("userId", userId)
-    .eq("object_seq", objects.object_seq!)
+    .eq("object_seq", objectSeq)
     .maybeSingle();
 
   if (!cartInfo) {
@@ -79,6 +113,10 @@ async function upsertCartItem(
       .insert([toCartInsertRow(objects, userId, addCount)]);
 
     if (error) {
+      // 동시 요청 등으로 이미 행이 생성된 경우(23505) 수량 업데이트로 자동 전환
+      if (error.code === "23505") {
+        return incrementExistingCartItem(userId, objectSeq, addCount, "add");
+      }
       alert("장바구니 추가 실패했습니다. 다시 시도해주세요.");
       console.error(error);
       return false;
@@ -90,7 +128,7 @@ async function upsertCartItem(
       .from("carts")
       .update({ object_count: count })
       .eq("userId", userId)
-      .eq("object_seq", objects.object_seq!);
+      .eq("object_seq", objectSeq);
 
     if (error) {
       alert("장바구니 추가 실패했습니다. 다시 시도해주세요.");
@@ -109,15 +147,24 @@ export async function addItemCart({
   objects: CartItem;
   dispatch: AppDispatch;
 }) {
-  const auth = getAuth();
-  const user = auth.currentUser;
-  if (!user) return;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || !objects.object_seq) return;
 
-  if (await checkSoldOut(objects.object_seq)) return;
+  const lockKey = `${user.id}:${objects.object_seq}`;
+  if (pendingCartKeys.has(lockKey)) return;
+  pendingCartKeys.add(lockKey);
 
-  const success = await upsertCartItem(user.uid, objects);
-  if (success) {
-    handleCartItems(user.uid, dispatch, true);
+  try {
+    if (await checkSoldOut(objects.object_seq)) return;
+
+    const success = await upsertCartItem(user.id, objects);
+    if (success) {
+      handleCartItems(user.id, dispatch, true);
+    }
+  } finally {
+    pendingCartKeys.delete(lockKey);
   }
 }
 
@@ -132,51 +179,71 @@ export async function addToCart({
   mode?: "add" | "update";
   showConfirm?: boolean;
 }) {
-  const auth = getAuth();
-  const user = auth.currentUser;
-  if (!user) return false;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || !dataInfo.object_seq) return false;
 
-  if (await checkSoldOut(dataInfo.object_seq)) return false;
+  const lockKey = `${user.id}:${dataInfo.object_seq}`;
+  if (pendingCartKeys.has(lockKey)) return false;
+  pendingCartKeys.add(lockKey);
 
-  const { data: cartInfo } = await supabase
-    .from("carts")
-    .select("*")
-    .eq("userId", user.uid)
-    .eq("object_seq", dataInfo.object_seq!);
+  try {
+    if (await checkSoldOut(dataInfo.object_seq)) return false;
 
-  if (cartInfo && cartInfo.length !== 0) {
-    const count =
-      mode === "add" ? cartInfo[0].object_count + addCount : addCount;
-
-    const { error } = await supabase
+    const { data: cartInfo } = await supabase
       .from("carts")
-      .update({ object_count: count })
-      .eq("userId", cartInfo[0].userId)
-      .eq("object_seq", cartInfo[0].object_seq);
+      .select("*")
+      .eq("userId", user.id)
+      .eq("object_seq", dataInfo.object_seq);
 
-    if (error) {
-      alert("장바구니 추가 실패했습니다. 다시 시도해주세요.");
-      return false;
-    }
-  } else {
-    const { error } = await supabase
-      .from("carts")
-      .insert([toCartInsertRow(dataInfo, user.uid, addCount)]);
+    if (cartInfo && cartInfo.length !== 0) {
+      const count =
+        mode === "add" ? cartInfo[0].object_count + addCount : addCount;
 
-    if (error) {
-      alert("장바구니 추가 실패했습니다. 다시 시도해주세요.");
-      console.error(error);
-      return false;
+      const { error } = await supabase
+        .from("carts")
+        .update({ object_count: count })
+        .eq("userId", cartInfo[0].userId)
+        .eq("object_seq", cartInfo[0].object_seq);
+
+      if (error) {
+        alert("장바구니 추가 실패했습니다. 다시 시도해주세요.");
+        return false;
+      }
+    } else {
+      const { error } = await supabase
+        .from("carts")
+        .insert([toCartInsertRow(dataInfo, user.id, addCount)]);
+
+      if (error) {
+        // 중복키(23505) 발생 시 수량 업데이트로 자동 전환
+        if (error.code === "23505") {
+          const updated = await incrementExistingCartItem(
+            user.id,
+            dataInfo.object_seq,
+            addCount,
+            mode,
+          );
+          if (!updated) return false;
+        } else {
+          alert("장바구니 추가 실패했습니다. 다시 시도해주세요.");
+          console.error(error);
+          return false;
+        }
+      }
     }
+
+    if (mode === "add" && showConfirm) {
+      if (window.confirm("장바구니 추가되었습니다. 확인하러가실건가요?")) {
+        window.location.href = "/store/mypage/user-cart?t_header_type=1";
+      }
+    }
+
+    return true;
+  } finally {
+    pendingCartKeys.delete(lockKey);
   }
-
-  if (mode === "add" && showConfirm) {
-    if (window.confirm("장바구니 추가되었습니다. 확인하러가실건가요?")) {
-      window.location.href = "/store/mypage/user-cart?t_header_type=1";
-    }
-  }
-
-  return true;
 }
 
 export async function modifyCartItems({
@@ -188,14 +255,15 @@ export async function modifyCartItems({
   count: number;
   dispatch: AppDispatch;
 }) {
-  const auth = getAuth();
-  const user = auth.currentUser;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) return;
 
   const { error } = await supabase
     .from("carts")
     .update({ object_count: count })
-    .eq("userId", user.uid)
+    .eq("userId", user.id)
     .eq("object_seq", objects.object_seq!);
 
   if (error) {
@@ -203,6 +271,6 @@ export async function modifyCartItems({
     return;
   }
 
-  handleCartItems(user.uid, dispatch);
+  handleCartItems(user.id, dispatch);
   return true;
 }

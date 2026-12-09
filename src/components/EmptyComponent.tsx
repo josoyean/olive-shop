@@ -1,3 +1,5 @@
+import { ShoppingBag } from "lucide-react";
+
 interface EmptyComponentProps {
   mainText?: string;
   subText?: string;
@@ -13,11 +15,10 @@ const EmptyComponent = ({
       role="status"
       aria-label="Empty State"
     >
-      <img
-        role="img"
-        src="https://kcucdvvligporsynuojc.supabase.co/storage/v1/object/public/images/shopping.png"
-        alt="no_data"
-        className="h-[100px] w-[100px]"
+      <ShoppingBag
+        className="h-[100px] w-[100px] text-[#b5bcc4]"
+        strokeWidth={1.25}
+        aria-hidden
       />
       <div role="group" className="text-center">
         <p className="mb-[3px] text-xl font-bold text-text-main">{mainText}</p>

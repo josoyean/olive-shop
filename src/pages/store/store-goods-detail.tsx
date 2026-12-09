@@ -3,8 +3,6 @@ import { useSearchParams } from "react-router-dom";
 import { supabase } from "../../supabase";
 import { useNavigate } from "react-router-dom";
 import type { CardImageType, ReviewType } from "components/card/card.type";
-import { collection, query, where, getDocs } from "firebase/firestore";
-import { db } from "../../firebase";
 import type { RootState } from "redux/store";
 import Slider from "react-slick";
 import {
@@ -24,7 +22,7 @@ import EmptyComponent from "../../components/EmptyComponent";
 import moment from "moment";
 import ModalContainer from "../../components/ModalContainer";
 import { Center } from "../../components/ui/Center";
-import { StarBox } from "../../components/ui/FormElements";
+import { RatingStars } from "../../components/ui/FormElements";
 import { cn } from "../../lib/cn";
 import { Minus, Plus } from "lucide-react";
 import { explainIngredients } from "../../services/ingredientHelper";
@@ -128,14 +126,16 @@ const StoreGoodsDetail = () => {
     const updatedData = await Promise.all(
       (data.map(async (item) => {
         try {
-          const usersRef = collection(db, "users");
-          const q = query(usersRef, where("userId", "==", item.userId));
-          const idSnapshot = await getDocs(q);
+          const { data: memberData, error } = await supabase
+            .from("member")
+            .select("*")
+            .eq("userId", item.userId)
+            .maybeSingle();
 
-          if (!idSnapshot.empty) {
+          if (!error && memberData) {
             return {
               ...item,
-              userInfo: idSnapshot.docs[0].data(),
+              userInfo: memberData,
             };
           } else {
             return null;
@@ -668,20 +668,16 @@ const StoreGoodsDetail = () => {
                         ) / 10}{" "}
                         점
                       </em>
-                      <ul className="star-box flex gap-[7px] [&_img]:absolute [&_img]:z-[9] [&_img]:h-[26px] [&_img]:w-[26px] [&_img]:overflow-hidden [&_li]:relative [&_li]:h-[26px] [&_li]:w-[26px] [&_span]:absolute [&_span]:left-0 [&_span]:top-0 [&_span]:z-[4] [&_span]:block [&_span]:h-[26px] [&_span]:w-full [&_span]:bg-[#f27370]">
-                        {[0, 1, 2, 3, 4].map((i) => (
-                          <li key={i}>
-                            <span
-                              className="rating"
-                              style={{ width: getStarWidth(i) }}
-                            ></span>
-                            <img
-                              src="/public/assets/images/icons/bg_rating_star.png"
-                              alt="bg_rating_star"
-                            />
-                          </li>
-                        ))}
-                      </ul>
+                      <RatingStars
+                        score={
+                          (reviewScore ?? []).length > 0
+                            ? (reviewScore ?? []).reduce((a, c) => a + c, 0) /
+                              (reviewScore?.length || 1)
+                            : 0
+                        }
+                        size={26}
+                        className="gap-[7px]"
+                      />
                     </div>
                     <div className="graph [&_em]:block [&_em]:text-center [&_em]:text-sm [&_em]:font-bold [&_em]:text-[#aaa] [&_ul]:flex [&_ul]:justify-center">
                       <ul>
@@ -756,28 +752,7 @@ const StoreGoodsDetail = () => {
                         </div>
                         <div className="reviews flex w-[calc(100%-255px)] flex-col gap-3 [&>span]:inline-block [&>span]:text-base [&>span]:leading-6 [&>span]:text-[#555]">
                           <div className="score-date flex flex-row items-center gap-5 [&_em]:font-normal [&_em]:text-[#888]">
-                            <StarBox
-                              size="23px"
-                              className="star-box [&_img]:absolute [&_img]:z-[9] [&_img]:h-[23px] [&_img]:w-[23px] [&_li]:relative [&_li]:h-[23px] [&_li]:w-[23px] [&_span]:absolute [&_span]:left-0 [&_span]:top-0 [&_span]:z-[4] [&_span]:block [&_span]:h-[23px] [&_span]:w-full [&_span]:bg-[#f27370]"
-                            >
-                              {[0, 1, 2, 3, 4].map((i) => (
-                                <li key={i}>
-                                  <span
-                                    className="rating"
-                                    style={{
-                                      width: getStarIndividualWidth(
-                                        i,
-                                        item?.score ?? 0,
-                                      ),
-                                    }}
-                                  ></span>
-                                  <img
-                                    src="/public/assets/images/icons/bg_rating_star.png"
-                                    alt="bg_rating_star"
-                                  />
-                                </li>
-                              ))}
-                            </StarBox>
+                            <RatingStars score={item?.score ?? 0} size={23} />
                             <em>
                               {moment(item?.created_at).format("YYYY.MM.DD")}
                             </em>
@@ -949,25 +924,7 @@ const StoreGoodsDetail = () => {
                       detailReviews?.userInfo?.name}
                   </em>
                 </div>
-                <StarBox className="star-box flex gap-1 [&_img]:absolute [&_img]:z-[9] [&_img]:h-5 [&_img]:w-5 [&_li]:relative [&_li]:h-5 [&_li]:w-5 [&_span]:absolute [&_span]:left-0 [&_span]:top-0 [&_span]:z-[4] [&_span]:block [&_span]:h-5 [&_span]:w-full [&_span]:bg-[#f27370]">
-                  {[0, 1, 2, 3, 4].map((i) => (
-                    <li key={i}>
-                      <span
-                        className="rating"
-                        style={{
-                          width: getStarIndividualWidth(
-                            i,
-                            detailReviews?.score ?? 0,
-                          ),
-                        }}
-                      ></span>
-                      <img
-                        src="/public/assets/images/icons/bg_rating_star.png"
-                        alt="bg_rating_star"
-                      />
-                    </li>
-                  ))}
-                </StarBox>
+                <RatingStars score={detailReviews?.score ?? 0} size={20} />
                 <em>
                   {moment(detailReviews?.created_at).format("YYYY.MM.DD")}
                 </em>

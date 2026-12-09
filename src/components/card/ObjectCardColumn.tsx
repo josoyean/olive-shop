@@ -5,12 +5,13 @@ import type { CardProps } from "./card.type";
 import BestIcon from "../BestIcon";
 import { ProductPrice } from "../product/ProductPrice";
 import { ProductTags } from "../product/ProductTags";
+import { ShoppingBag } from "lucide-react";
 import { useAddToCart } from "@/hooks/useAddToCart";
 import { cn } from "@/lib/cn";
 
 const ObjectCardColumn: React.FC<CardProps & { position?: 'right' | 'left' }> = ({ size, data, onClick ,position = 'left'}) => {
   const navigate = useNavigate();
-  const { handleAddToCart, cartIconUrl } = useAddToCart();
+  const { handleAddToCart } = useAddToCart();
 
   return (
     <article
@@ -54,13 +55,14 @@ const ObjectCardColumn: React.FC<CardProps & { position?: 'right' | 'left' }> = 
           count={data?.count}
           option={data?.option}
         />
-        <img
-          src={cartIconUrl}
-          alt="shopping"
+        <button
+          type="button"
           aria-label="장바구니 추가"
-          className="w-[30px] cursor-pointer"
+          className="flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center text-[#555] transition hover:text-primary"
           onClick={(event) => handleAddToCart(event, data)}
-        />
+        >
+          <ShoppingBag className="h-[26px] w-[26px]" strokeWidth={1.75} aria-hidden />
+        </button>
       </div>
 
       <ProductTags data={data} className="tags" />

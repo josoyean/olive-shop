@@ -9,6 +9,7 @@ export {
   InputWrapper,
   ObjectsBox,
   StarBox,
+  RatingStars,
   TabItem,
   TableWrapper,
   Tabs,

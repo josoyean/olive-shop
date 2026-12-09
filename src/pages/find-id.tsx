@@ -5,14 +5,6 @@ import { Center } from "@/components/ui/Center";
 import { Container, InputWrapper } from "@/components/ui/FormElements";
 import { ErrorMessage } from "@hookform/error-message";
 import { formatPhoneNumber, numberOnly } from "../utils/common";
-import { auth } from "../firebase";
-
-import {
-  signInWithPhoneNumber,
-  RecaptchaVerifier,
-  signInWithCredential,
-  PhoneAuthProvider,
-} from "firebase/auth";
 import { useNavigate } from "react-router-dom";
 import { getFindId } from "../api/axios-index";
 interface DataType {
@@ -25,7 +17,6 @@ interface CheckedType {
   [key: string]: boolean;
 }
 const FindId = () => {
-  const [verificationId, setVerificationId] = useState<string>("");
   const [checked, setChecked] = useState<CheckedType>({
     phone: false,
     code: false,
@@ -50,23 +41,6 @@ const FindId = () => {
       // code: "000000",
     },
   });
-
-  const setupRecaptcha = () => {
-    if (window.recaptchaVerifier) {
-      return;
-    }
-    window.recaptchaVerifier = new RecaptchaVerifier(
-      auth,
-      "recaptcha-container",
-      {
-        size: "invisible", // reCAPTCHA v2 (보이지 않는) 방식
-        callback: (response: string) => {
-          console.log("reCAPTCHA solved", response);
-        },
-        "expired-callback": () => console.log("reCAPTCHA 만료됨"),
-      }
-    );
-  };
 
   const onError = (errors: FieldErrors<DataType>) => {
     const errorKeys = Object.keys(errors);
@@ -106,12 +80,12 @@ const FindId = () => {
     getFindId(data)
       .then((data) => {
         alert(
-          `회원님의 아이디는 <${data.userId}>입니다.\n로그인 페이지로 이동합니다.`
+          `회원님의 아이디는 <${data.id}>입니다.\n로그인 페이지로 이동합니다.`
         );
         navigate("/login");
       })
       .catch((error) => {
-        if (error.code === "parts116") {
+        if (error.code === "PGRST116") {
           if (
             window.confirm(
               "해당 정보를 가진 사용자가 없습니다. 회원가입 페이지로 이동하겠습니까?"
@@ -142,13 +116,9 @@ const FindId = () => {
   };
 
   const codeSend = async () => {
-    const phone = formatPhoneNumber(getValues("phoneNumber"));
-
     try {
-      setupRecaptcha(); // reCAPTCHA 설정
-      const appVerifier = window.recaptchaVerifier;
-      const result = await signInWithPhoneNumber(auth, phone, appVerifier);
-      setVerificationId(result.verificationId);
+      // 포트폴리오용 시뮬레이션: 실제 SMS 발송 없이 인증번호 000000 사용
+      alert("인증번호는 000000 입니다.");
       timer();
     } catch (error) {
       console.error("SMS 전송 오류:", error);
@@ -157,12 +127,10 @@ const FindId = () => {
 
   const verifyCode = async (code: string) => {
     try {
-      // 입력된 인증 코드로 Firebase 인증을 진행
-      const credential = PhoneAuthProvider.credential(verificationId, code);
-      const userCredential = await signInWithCredential(auth, credential);
+      if (code !== "000000") throw new Error("인증 코드 불일치");
+
       alert("인증코드 확인 완료");
       setChecked((prevState) => ({ ...prevState, code: true }));
-      return userCredential; // 인증 성공한 사용자 정보
     } catch (error) {
       alert("인증 코드가 일치하지 않습니다");
       console.error("인증 실패:", error);
@@ -171,7 +139,6 @@ const FindId = () => {
 
   return (
     <Center>
-      <div id="recaptcha-container"></div>
       <Container>
         <h1>아이디 찾기</h1>
         <form onSubmit={handleSubmit(onSubmit, onError)} role="form" aria-label="아이디 찾기 폼">

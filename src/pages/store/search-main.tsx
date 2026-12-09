@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ShoppingBag } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../../supabase";
 import {
@@ -60,10 +61,11 @@ const SearchMain = () => {
       <div role="region" aria-label="검색 결과" className="[&_h1]:my-10">
         <h1>'{searchValue || " "}'에 대한 검색결과</h1>
         {!searchValue || objects?.length === 0 ? (
-          <div className="flex h-[450px] flex-col items-center justify-center [&_img]:h-[100px] [&_img]:w-[100px] [&_p]:mb-3 [&_p]:text-xl [&_p]:font-bold [&_p]:leading-[29px] [&_p]:text-[#131518] [&_span]:text-center [&_span]:text-base [&_span]:leading-[22px] [&_span]:text-[#757d86]">
-            <img
-              src="https://kcucdvvligporsynuojc.supabase.co/storage/v1/object/public/images/shopping.png"
-              alt="no_data"
+          <div className="flex h-[450px] flex-col items-center justify-center [&_p]:mb-3 [&_p]:text-xl [&_p]:font-bold [&_p]:leading-[29px] [&_p]:text-[#131518] [&_span]:text-center [&_span]:text-base [&_span]:leading-[22px] [&_span]:text-[#757d86]">
+            <ShoppingBag
+              className="mb-3 h-[100px] w-[100px] text-[#b5bcc4]"
+              strokeWidth={1.25}
+              aria-hidden
             />
             <p>검색 결과가 없어요</p>
             <span>

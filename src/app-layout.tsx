@@ -6,8 +6,8 @@ import MenuIcon from "@mui/icons-material/Menu";
 import { useSelector, useDispatch } from "react-redux";
 import type { RootState } from "@/redux/store";
 import { deleteUser } from "@/redux/reducers/userReducer";
-import { auth } from "@/firebase";
-import { onAuthStateChanged, signOut } from "firebase/auth";
+import { supabase } from "@/supabase";
+import { getUserInfo } from "@/utils/common";
 import TopButton from "@/components/layout/TopButton";
 import FooterContainer from "@/components/layout/Footer";
 import RecentProducts from "@/components/layout/RecentProducts";
@@ -44,27 +44,22 @@ const gnbNav: NavItem[] = [
   {
     path: "/store/hot-deal",
     name: "오늘의 특가",
-    img: "../assets/images/icons/bargains.png",
   },
   {
     path: "/store/ranking?menuType=전체",
     name: "랭킹",
-    img: "../assets/images/icons/ranking.png",
   },
   {
     path: "/store/plan-shop?menuType=전체",
     name: "기획전",
-    img: "../assets/images/icons/cosmetics.png",
   },
   {
     path: "/store/goods-sale?menuType=전체&tabsType=핫인기세일",
     name: "세일",
-    img: "../assets/images/icons/sale.png",
   },
   {
     path: "/store/events?tabsType=모든회원",
     name: "이벤트",
-    img: "../assets/images/icons/event.png",
   },
   {
     path: "/beauty-curator",
@@ -107,8 +102,17 @@ const AppLayout: React.FC = () => {
   }, [menuBar]);
 
   useEffect(() => {
-    onAuthStateChanged(auth, () => {});
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {});
+    return () => subscription.unsubscribe();
   }, [navigate]);
+
+  useEffect(() => {
+    if (userData.token) {
+      getUserInfo(userData.token, dispatch);
+    }
+  }, [userData.token, dispatch]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -123,7 +127,7 @@ const AppLayout: React.FC = () => {
 
   const handleSignedOut = async () => {
     try {
-      await signOut(auth);
+      await supabase.auth.signOut();
       navigate("/");
       dispatch(deleteUser());
     } catch (error) {

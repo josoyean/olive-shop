@@ -3,15 +3,9 @@ import { cn } from "@/lib/cn";
 import { useForm, FieldErrors } from "react-hook-form";
 import { Center } from "@/components/ui/Center";
 import { Container, InputWrapper } from "@/components/ui/FormElements";
-import { auth } from "../firebase";
 import { ErrorMessage } from "@hookform/error-message";
 import type { CheckedType } from "../types/userInfo";
-import { formatPhoneNumber, numberOnly, setupRecaptcha } from "../utils/common";
-import {
-  signInWithPhoneNumber,
-  signInWithCredential,
-  PhoneAuthProvider,
-} from "firebase/auth";
+import { formatPhoneNumber, numberOnly } from "../utils/common";
 import { getFindId } from "../api/axios-index";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabase";
@@ -38,7 +32,6 @@ const FindPassword = () => {
   });
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
   const [isPassword, setPassword] = useState<boolean>(false);
-  const [verificationId, setVerificationId] = useState<string>("");
   const {
     register: register1,
     handleSubmit: handleSubmit1,
@@ -176,11 +169,8 @@ const FindPassword = () => {
     const phone = formatPhoneNumber(getValues1("phoneNumber"));
 
     try {
-      // setupRecaptcha(); // reCAPTCHA 설정
-      setupRecaptcha();
-      const appVerifier = window.recaptchaVerifier;
-      const result = await signInWithPhoneNumber(auth, phone, appVerifier);
-      setVerificationId(result.verificationId);
+      // 포트폴리오용 시뮬레이션: 실제 SMS 발송 없이 인증번호 000000 사용
+      alert("인증번호는 000000 입니다.");
       timer();
     } catch (error) {
       console.error("SMS 전송 오류:", error);
@@ -188,12 +178,10 @@ const FindPassword = () => {
   };
   const verifyCode = async (code: string) => {
     try {
-      // 입력된 인증 코드로 Firebase 인증을 진행
-      const credential = PhoneAuthProvider.credential(verificationId, code);
-      const userCredential = await signInWithCredential(auth, credential);
+      if (code !== "000000") throw new Error("인증 코드 불일치");
+
       alert("인증코드 확인 완료");
       setChecked((prevState) => ({ ...prevState, code: true }));
-      return userCredential; // 인증 성공한 사용자 정보
     } catch (error) {
       alert("인증 코드가 일치하지 않습니다");
       console.error("인증 실패:", error);
@@ -201,7 +189,6 @@ const FindPassword = () => {
   };
   return (
     <Center>
-      <div id="recaptcha-container"></div>
       <Container role="main" style={{ height: "calc(100vh - 311px)", minHeight: "570px" }}>
         <h1 role="heading" aria-level={1}>비밀번호 변경</h1>
         {isPassword ? (

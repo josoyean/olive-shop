@@ -3,18 +3,11 @@ import { Center } from "@/components/ui/Center";
 import { Container, InputWrapper } from "@/components/ui/FormElements";
 import { cn } from "@/lib/cn";
 import { useForm, FieldErrors } from "react-hook-form";
-import "firebase/auth";
-import {
-  signInWithPhoneNumber,
-  signInWithCredential,
-  PhoneAuthProvider,
-} from "firebase/auth";
 import { ErrorMessage } from "@hookform/error-message";
-import { formatPhoneNumber, numberOnly, setupRecaptcha } from "../utils/common";
+import { formatPhoneNumber, numberOnly } from "../utils/common";
 import { useNavigate } from "react-router-dom";
 import type { CheckedType } from "../types/userInfo";
 import { supabase } from "../supabase";
-import { auth } from "../firebase";
 interface DataType {
   id: string;
   password: string;
@@ -51,7 +44,6 @@ const SignUp = () => {
       // code: "000000",
     },
   });
-  const [verificationId, setVerificationId] = useState<string>("");
   const [checked, setChecked] = useState<CheckedType>({
     phone: false,
     code: false,
@@ -85,9 +77,10 @@ const SignUp = () => {
     }
 
     const userId = signData?.user?.id;
-    const { data: userInfoData } = await supabase.from("userInfo").insert([
+    const { error: memberError } = await supabase.from("member").insert([
       {
-        userId: data.id, // auth user id
+        userId: userId, // auth user id
+        id: data.id,
         addressMain: "",
         addressSub: "",
         birthDy: data.birthDy,
@@ -95,10 +88,7 @@ const SignUp = () => {
         deliveryPhone: "",
         phoneNumber: data.phoneNumber,
         email: data.email,
-        email_verified: false,
-        phone_verified: false,
         enterInfo: "",
-        id: userId,
         infoText: "",
         name: data.name,
         nickName: "",
@@ -107,9 +97,12 @@ const SignUp = () => {
       },
     ]);
 
-    if (!userInfoData) {
+    if (!memberError) {
       alert("회원가입이 완료되었습니다.");
       navigate("/login");
+    } else {
+      console.error(memberError);
+      alert("회원정보 저장에 실패했습니다. 다시 시도해주세요.");
     }
   };
 
@@ -163,13 +156,9 @@ const SignUp = () => {
     setIsTimerRunning(false); // 타이머 상태 초기화
   };
   const codeSend = async () => {
-    const phone = formatPhoneNumber(getValues("phoneNumber"));
-
     try {
-      setupRecaptcha(); // reCAPTCHA 설정
-      const appVerifier = window?.recaptchaVerifier;
-      const result = await signInWithPhoneNumber(auth, phone, appVerifier);
-      setVerificationId(result.verificationId);
+      // 포트폴리오용 시뮬레이션: 실제 SMS 발송 없이 인증번호 000000 사용
+      alert("인증번호는 000000 입니다.");
       timer();
     } catch (error) {
       console.error("SMS 전송 오류:", error);
@@ -177,13 +166,10 @@ const SignUp = () => {
   };
   const verifyCode = async (code: string) => {
     try {
-      // 입력된 인증 코드로 Firebase 인증을 진행
-      const credential = PhoneAuthProvider.credential(verificationId, code);
-      const userCredential = await signInWithCredential(auth, credential);
+      if (code !== "000000") throw new Error("인증 코드 불일치");
 
       alert("인증코드 확인 완료");
       setChecked((prevState) => ({ ...prevState, code: true }));
-      return userCredential; // 인증 성공한 사용자 정보
     } catch (error) {
       alert("인증 코드가 일치하지 않습니다");
       console.error("인증 실패:", error);
@@ -192,7 +178,6 @@ const SignUp = () => {
 
   return (
     <Center>
-      <div id="recaptcha-container"></div>
       <Container>
         <h1>회원가입</h1>
         <form onSubmit={handleSubmit(onSubmit, onError)} role="form" aria-label="회원가입 폼">

@@ -1,6 +1,6 @@
 import type { ReviewType } from "components/card/card.type";
 import { forwardRef } from "react";
-import { StarBox } from "@/components/ui";
+import { RatingStars } from "@/components/ui";
 import { getStarWidth } from "../../utils/common";
 import { cn } from "@/lib/cn";
 
@@ -70,22 +70,7 @@ const ReviewViewContainer = forwardRef<
       </div>
       <div className={ratingBoxClass} role="group" aria-label="Product Rating">
         <strong>상품 평점</strong>
-        <StarBox role="list" size="25px">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <li role="listitem" key={i}>
-              <span
-                className="rating"
-                style={{
-                  width: getStarWidth(i, viewReview?.score ?? 0),
-                }}
-              />
-              <img
-                src="/assets/images/icons/bg_rating_star.png"
-                alt="bg_rating_star"
-              />
-            </li>
-          ))}
-        </StarBox>
+        <RatingStars score={viewReview?.score ?? 0} size={25} />
       </div>
       <div className={reviewBoxClass} role="group" aria-label="Review Content">
         <strong>상품 리뷰</strong>

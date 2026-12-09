@@ -5,9 +5,6 @@ import type { RootState, AppDispatch } from "@/redux/store";
 import type { CardImageType } from "@/components/card/card.type";
 import { addItemCart } from "@/services/cart";
 
-const CART_ICON_URL =
-  "https://kcucdvvligporsynuojc.supabase.co/storage/v1/object/sign/images/shopping.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV8zYTBjYzg1NC1jMWE5LTQ2MTktYTBiNy1iMTdmMGE2ZGE3MWIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvc2hvcHBpbmcucG5nIiwiaWF0IjoxNzYxNTQ5NjIxLCJleHAiOjE3OTMwODU2MjF9.oQy-e0T_PPu_HfDoEaqJx3kVKnLzyeQTS5MuOI8VwqY";
-
 export function useAddToCart() {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
@@ -39,5 +36,5 @@ export function useAddToCart() {
     [token, navigate, dispatch],
   );
 
-  return { handleAddToCart, cartIconUrl: CART_ICON_URL };
+  return { handleAddToCart };
 }

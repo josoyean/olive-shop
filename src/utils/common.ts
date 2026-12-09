@@ -1,9 +1,5 @@
 import { useEffect, useRef } from "react";
-import { RecaptchaVerifier } from "firebase/auth";
 import { supabase } from "../supabase";
-
-import { collection, query, where, getDocs } from "firebase/firestore";
-import { auth, db } from "../firebase";
 import type { CardImageType, SaleType } from "components/card/card.type";
 import moment from "moment";
 import { setCartItems } from "../redux/reducers/userCartData";
@@ -33,30 +29,6 @@ export const numberOnly = (value: string = "") => {
 
 export const formatPhoneNumber = (phone: string) => {
   return phone.replace(/^(\d{2,3})(\d{4})(\d{4})$/, "+82 $1-$2-$3");
-};
-
-// reCAPTCHA 적용
-declare global {
-  interface Window {
-    recaptchaVerifier: RecaptchaVerifier;
-  }
-}
-export const setupRecaptcha = () => {
-  if (window.recaptchaVerifier) {
-    return;
-  }
-
-  window.recaptchaVerifier = new RecaptchaVerifier(
-    auth,
-    "recaptcha-container",
-    {
-      size: "invisible", // reCAPTCHA v2 (보이지 않는) 방식
-      callback: (response: string) => {
-        console.log("reCAPTCHA solved", response);
-      },
-      "expired-callback": () => console.log("reCAPTCHA 만료됨"),
-    }
-  );
 };
 
 // 장바구니 갯수 구하기
@@ -206,15 +178,18 @@ export const handleSaleTF = (sale: SaleType | null | undefined) => {
 
 export const getUserInfo = async (token: string, dispatch: AppDispatch) => {
   try {
-    const usersRef = collection(db, "users"); // users 컬렉션 참조 installment
-    const id = query(usersRef, where("userId", "==", token));
+    const { data, error } = await supabase
+      .from("member")
+      .select("*")
+      .eq("userId", token)
+      .maybeSingle();
 
-    // 특정 이메일 찾기
-    const idSnapshot = await getDocs(id);
+    if (error) {
+      console.error("Error fetching data:", error);
+      return;
+    }
 
-    if (!idSnapshot.empty) {
-      const data = idSnapshot.docs[0].data();
-      delete data.createdAt;
+    if (data) {
       dispatch(setUserInfo(data));
       return data;
     }

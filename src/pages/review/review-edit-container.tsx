@@ -1,4 +1,5 @@
 import type { PaymentObjectType, ReviewType } from "components/card/card.type";
+import { Plus, X } from "lucide-react";
 import { forwardRef, useEffect, useRef, useState, type JSX } from "react";
 import { Rating } from "@mui/material";
 import StarIcon from "@mui/icons-material/Star";
@@ -247,23 +248,15 @@ const ReviewEditContainer = forwardRef<HTMLFormElement, ReviewWriteProps>(
                   {!image ? (
                     <button
                       type="button"
-                      className="flex h-full w-full items-center justify-center"
+                      aria-label="포토 추가"
+                      className="flex h-full w-full items-center justify-center text-[#999] hover:text-black"
                       onClick={(event) => {
                         event.preventDefault();
                         if (reviewImages.length >= 5) return;
                         fileInputRef.current?.click();
                       }}
                     >
-                      <img
-                        src="/assets/images/icons/ico_preview_cancel.png"
-                        alt="포토 추가"
-                        style={{
-                          width: 40,
-                          height: 40,
-                          transform: "rotate(45deg)",
-                          display: "block",
-                        }}
-                      />
+                      <Plus className="h-10 w-10" aria-hidden />
                     </button>
                   ) : (
                     <>
@@ -280,8 +273,8 @@ const ReviewEditContainer = forwardRef<HTMLFormElement, ReviewWriteProps>(
                       />
                       <button
                         type="button"
-                        className="absolute right-1 top-1 flex items-center justify-center"
-                        style={{ width: 20, height: 20 }}
+                        aria-label="포토 삭제"
+                        className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
                         onClick={(event) => {
                           event.preventDefault();
                           setReviewImages((prev) =>
@@ -289,11 +282,7 @@ const ReviewEditContainer = forwardRef<HTMLFormElement, ReviewWriteProps>(
                           );
                         }}
                       >
-                        <img
-                          src="/assets/images/icons/ico_preview_cancel.png"
-                          alt="포토 삭제"
-                          style={{ width: 20, height: 20, display: "block" }}
-                        />
+                        <X className="h-3.5 w-3.5" aria-hidden />
                       </button>
                     </>
                   )}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { StarBox, TabItem, TableWrapper, Tabs, WhiteButton } from "@/components/ui";
+import { RatingStars, TabItem, TableWrapper, Tabs, WhiteButton } from "@/components/ui";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { RootState } from "redux/store";
 import { useSelector } from "react-redux";
@@ -287,22 +287,7 @@ const MypageReviews = () => {
                                 "YYYY.MM.DD"
                               )}`}
                             </span>
-                            <StarBox size="20px">
-                              {[0, 1, 2, 3, 4].map((i) => (
-                                <li key={i}>
-                                  <span
-                                    className="rating"
-                                    style={{
-                                      width: getStarWidth(i, item?.score ?? 0),
-                                    }}
-                                  />
-                                  <img
-                                    src="/assets/images/icons/bg_rating_star.png"
-                                    alt="bg_rating_star"
-                                  />
-                                </li>
-                              ))}
-                            </StarBox>
+                            <RatingStars score={item?.score ?? 0} size={20} />
 
                             <em>{item?.reviewText}</em>
                           </div>

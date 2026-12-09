@@ -1,4 +1,5 @@
 import type { ReactNode, CSSProperties } from "react";
+import { Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 interface ContainerProps {
@@ -246,6 +247,50 @@ export function StarBox({ size = "20px", children, className, ...props }: StarBo
       {...props}
     >
       {children}
+    </ul>
+  );
+}
+
+interface RatingStarsProps {
+  score: number;
+  size?: number;
+  className?: string;
+}
+
+export function RatingStars({ score, size = 20, className }: RatingStarsProps) {
+  return (
+    <ul className={cn("flex items-center gap-1", className)} role="list">
+      {[0, 1, 2, 3, 4].map((i) => {
+        const fillPercent = Math.max(0, Math.min(1, score - i)) * 100;
+        return (
+          <li
+            key={i}
+            role="listitem"
+            className="relative shrink-0"
+            style={{ width: size, height: size }}
+          >
+            <Star
+              size={size}
+              className="text-[#e0e0e0]"
+              fill="#e0e0e0"
+              aria-hidden
+            />
+            {fillPercent > 0 && (
+              <span
+                className="absolute left-0 top-0 overflow-hidden"
+                style={{ width: `${fillPercent}%`, height: size }}
+              >
+                <Star
+                  size={size}
+                  className="text-[#f27370]"
+                  fill="#f27370"
+                  aria-hidden
+                />
+              </span>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

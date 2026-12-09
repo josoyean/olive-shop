@@ -3,11 +3,12 @@ import { useNavigate } from "react-router-dom";
 import type { CardImageType } from "./card.type";
 import { ProductPrice } from "../product/ProductPrice";
 import { ProductTags } from "../product/ProductTags";
+import { ShoppingBag } from "lucide-react";
 import { useAddToCart } from "@/hooks/useAddToCart";
 
 const HotDealCard = ({ data }: { data: CardImageType }) => {
   const navigate = useNavigate();
-  const { handleAddToCart, cartIconUrl } = useAddToCart();
+  const { handleAddToCart } = useAddToCart();
 
   const discountRate =
     (data?.saleItem?.discount_rate || 0) +
@@ -43,14 +44,14 @@ const HotDealCard = ({ data }: { data: CardImageType }) => {
       </div>
 
       <div className="text_box mt-5 flex flex-col gap-[7px]" role="group">
-        <img
-          role="button"
-          src={cartIconUrl}
-          alt="shopping"
+        <button
+          type="button"
           aria-label="장바구니 추가"
-          className="ml-auto w-[30px] cursor-pointer"
+          className="ml-auto flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center text-[#555] transition hover:text-primary"
           onClick={(event) => handleAddToCart(event, data)}
-        />
+        >
+          <ShoppingBag className="h-[26px] w-[26px]" strokeWidth={1.75} aria-hidden />
+        </button>
         <em role="heading" aria-level={3} className="text-base text-black">
           {data?.name}
         </em>
