@@ -23,10 +23,12 @@ const ObjectCardColumn: React.FC<CardProps & { position?: 'right' | 'left' }> = 
         onClick?.();
       }}
     >
-      <div className="relative mb-2.5" style={{ width: size, height: size }}>
+      <div className="relative mb-2.5 overflow-hidden rounded-[3px] bg-[#f3f4f6]" style={{ width: size, height: size }}>
         <img
           src={data?.img}
           alt={data?.name || ""}
+          loading="lazy"
+          decoding="async"
           className={cn(
             "rounded-[3px] object-cover",
             data?.soldOut && "brightness-[0.8]"

@@ -27,7 +27,7 @@ const ObjectCardRow: React.FC<CardProps> = ({
       }}
     >
       <div
-        className="relative"
+        className="relative overflow-hidden rounded-[3px] bg-[#f3f4f6]"
         role="group"
         style={{ width: imgSize, height: imgSize }}
       >
@@ -35,6 +35,8 @@ const ObjectCardRow: React.FC<CardProps> = ({
           role="img"
           src={data?.img}
           alt={data?.name || "상품 이미지"}
+          loading="lazy"
+          decoding="async"
           className={cn(
             "rounded-[3px] object-cover",
             data?.soldOut && "brightness-[0.8]",

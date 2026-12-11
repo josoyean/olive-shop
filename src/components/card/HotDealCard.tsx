@@ -27,7 +27,9 @@ const HotDealCard = ({ data }: { data: CardImageType }) => {
         <img
           role="img"
           src={data?.img}
-          className="img mx-auto block h-[255px] w-[255px] object-cover"
+          loading="lazy"
+          decoding="async"
+          className="img mx-auto block h-[255px] w-[255px] bg-[#f3f4f6] object-cover"
           alt={data?.name || "상품 이미지"}
         />
         <span className="absolute left-2.5 top-2.5 z-[1] block h-[60px] w-[60px] bg-[url('https://kcucdvvligporsynuojc.supabase.co/storage/v1/object/public/images/pc_flag.png')] bg-[length:60px_60px] bg-no-repeat">

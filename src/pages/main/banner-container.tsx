@@ -31,6 +31,7 @@ const BannerContainer: React.FC = () => {
     autoplay: true,
     autoplaySpeed: 10000,
     draggable: false,
+    lazyLoad: "ondemand" as const,
     afterChange: () => {
       setUpdateCount(updateCount + 1);
       setIsDragging(false);
@@ -74,24 +75,36 @@ const BannerContainer: React.FC = () => {
           "[&_li.slick-active_button:before]:text-primary"
         )}
       >
-        <Slider className="slider-container" {...settings}>
-          {banner?.map((item, index) => (
-            <div
-              key={index}
-              className="h-[450px] outline-none [&_img:focus]:border-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover"
-              onClick={(event: React.MouseEvent<HTMLElement, MouseEvent>) => {
-                event.preventDefault();
-                if (item?.objects?.brand_seq === undefined) return;
-                handleClick(event, item?.objects?.brand_seq ?? 0);
-              }}
-            >
-              <img src={item.img} alt={item.item} />
+        {!banner ? (
+          <div className="h-[450px] w-full animate-pulse bg-[#f3f4f6]" />
+        ) : (
+          <>
+            <Slider className="slider-container" {...settings}>
+              {banner.map((item, index) => (
+                <div
+                  key={index}
+                  className="h-[450px] bg-[#f3f4f6] outline-none [&_img:focus]:border-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover"
+                  onClick={(event: React.MouseEvent<HTMLElement, MouseEvent>) => {
+                    event.preventDefault();
+                    if (item?.objects?.brand_seq === undefined) return;
+                    handleClick(event, item?.objects?.brand_seq ?? 0);
+                  }}
+                >
+                  <img
+                    src={item.img}
+                    alt={item.item}
+                    loading={index === 0 ? "eager" : "lazy"}
+                    fetchPriority={index === 0 ? "high" : "low"}
+                    decoding={index === 0 ? "sync" : "async"}
+                  />
+                </div>
+              ))}
+            </Slider>
+            <div className="absolute bottom-[5px] left-[calc((100%-1020px)/2+300px)] text-base font-bold text-text-sub">
+              {slideIndex + 1} / {banner.length}
             </div>
-          ))}
-        </Slider>
-        <div className="absolute bottom-[5px] left-[calc((100%-1020px)/2+300px)] text-base font-bold text-text-sub">
-          {slideIndex + 1} / {banner?.length}
-        </div>
+          </>
+        )}
       </div>
     </section>
   );
